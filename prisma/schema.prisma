@@ -1,0 +1,141 @@
+// Claims platform data model.
+// Conventions: money is integer cents (*Cents), rates are integer basis points (*Bps, 10000 = 100%).
+// All data in this system is synthetic. Never load real patient data (PHI).
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Member {
+  id           String        @id @default(uuid())
+  memberNumber String        @unique
+  firstName    String
+  lastName     String
+  dateOfBirth  DateTime      @db.Date
+  createdAt    DateTime      @default(now())
+  enrollments  Enrollment[]
+  claims       Claim[]
+  accumulators Accumulator[]
+}
+
+model Plan {
+  id                       String       @id @default(uuid())
+  code                     String       @unique
+  name                     String
+  deductibleCents          Int
+  outOfPocketMaxCents      Int
+  inNetworkCoinsuranceBps  Int // member's share after deductible, in network
+  outNetworkCoinsuranceBps Int // member's share after deductible, out of network
+  createdAt                DateTime     @default(now())
+  enrollments              Enrollment[]
+}
+
+model Enrollment {
+  id        String    @id @default(uuid())
+  memberId  String
+  planId    String
+  startDate DateTime  @db.Date
+  endDate   DateTime? @db.Date // null = still active
+  member    Member    @relation(fields: [memberId], references: [id])
+  plan      Plan      @relation(fields: [planId], references: [id])
+
+  @@index([memberId])
+}
+
+model Provider {
+  id        String   @id @default(uuid())
+  npi       String   @unique // National Provider Identifier (10 digits)
+  name      String
+  inNetwork Boolean
+  createdAt DateTime @default(now())
+  claims    Claim[]
+}
+
+// Fee schedule: the amount the payer recognizes per unit of a procedure. Unlisted codes are not covered.
+model ProcedureCode {
+  code         String @id // CPT code, e.g. "99213"
+  description  String
+  allowedCents Int
+}
+
+enum ClaimStatus {
+  SUBMITTED
+  IN_REVIEW
+  APPROVED
+  DENIED
+  PAID
+}
+
+model Claim {
+  id                   String       @id @default(uuid())
+  claimNumber          String       @unique
+  memberId             String
+  providerId           String
+  serviceDate          DateTime     @db.Date
+  status               ClaimStatus  @default(SUBMITTED)
+  denialReason         String?
+  totalBilledCents     Int
+  totalAllowedCents    Int?
+  totalPlanPaysCents   Int?
+  totalMemberOwesCents Int?
+  submittedAt          DateTime     @default(now())
+  updatedAt            DateTime     @updatedAt
+  member               Member       @relation(fields: [memberId], references: [id])
+  provider             Provider     @relation(fields: [providerId], references: [id])
+  lines                ClaimLine[]
+  events               ClaimEvent[]
+
+  @@index([memberId])
+  @@index([status])
+}
+
+model ClaimLine {
+  id               String   @id @default(uuid())
+  claimId          String
+  lineNumber       Int
+  procedureCode    String // CPT code as billed; may not exist in the fee schedule
+  diagnosisCodes   String[] // ICD-10 codes, e.g. ["J06.9"]
+  units            Int      @default(1)
+  billedCents      Int
+  // Filled in by adjudication:
+  allowedCents     Int?
+  deductibleCents  Int?
+  coinsuranceCents Int?
+  planPaysCents    Int?
+  memberOwesCents  Int?
+  denialReason     String?
+  claim            Claim    @relation(fields: [claimId], references: [id], onDelete: Cascade)
+
+  @@unique([claimId, lineNumber])
+}
+
+// Running totals per member per plan year, used to apply the deductible and out-of-pocket max.
+model Accumulator {
+  id                  String @id @default(uuid())
+  memberId            String
+  planYear            Int
+  deductibleMetCents  Int    @default(0)
+  outOfPocketMetCents Int    @default(0)
+  member              Member @relation(fields: [memberId], references: [id])
+
+  @@unique([memberId, planYear])
+}
+
+// Audit trail: one row per claim status change.
+model ClaimEvent {
+  id         String       @id @default(uuid())
+  claimId    String
+  fromStatus ClaimStatus?
+  toStatus   ClaimStatus
+  actor      String
+  note       String?
+  createdAt  DateTime     @default(now())
+  claim      Claim        @relation(fields: [claimId], references: [id], onDelete: Cascade)
+
+  @@index([claimId])
+}

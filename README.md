@@ -123,10 +123,24 @@ to `main`:
 - **checks**: format, lint, typecheck, unit tests, build
 - **integration**: starts a Postgres service container, applies migrations, runs the API tests
 
+### How changes land on `main`
+
+`main` is protected by a repository ruleset: no direct pushes, force pushes or deletion. Every
+change goes through a pull request, and both CI jobs must pass on a branch that's up to date with
+`main` before it can merge. PRs are squash-merged and the branch is deleted afterwards.
+
+```bash
+git switch -c my-change
+# ...commit...
+git push -u origin my-change
+gh pr create --fill
+gh pr merge --auto --squash   # merges by itself once CI passes
+```
+
 Roadmap:
 
 1. ✅ PR checks and integration tests
-2. Branch protection on `main` (require CI to pass)
+2. ✅ Branch protection on `main` (require CI to pass)
 3. Docker image built and pushed to GitHub Container Registry
 4. Dependabot, CodeQL, image vulnerability scanning
 5. Deploy to staging automatically, production with manual approval

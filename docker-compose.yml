@@ -1,4 +1,7 @@
 # Local Postgres for development and integration tests: `docker compose up -d`
+#
+# To run the app from its Docker image instead of `npm run dev`:
+#   docker compose --profile app up --build     # console at http://localhost:8080/app/
 services:
   db:
     image: postgres:17
@@ -15,5 +18,25 @@ services:
       interval: 2s
       timeout: 5s
       retries: 15
+
+  # Applies migrations, then exits. The app waits for it to finish successfully.
+  migrate:
+    profiles: [app]
+    build: { context: ., target: migrate }
+    environment:
+      DATABASE_URL: postgresql://claims:claims@db:5432/claims?schema=public
+    depends_on:
+      db: { condition: service_healthy }
+
+  app:
+    profiles: [app]
+    build: { context: ., target: app }
+    environment:
+      DATABASE_URL: postgresql://claims:claims@db:5432/claims?schema=public
+    ports:
+      - '8080:3000' # 8080 so it can run alongside `npm run dev` on 3000
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
 volumes:
   pgdata:

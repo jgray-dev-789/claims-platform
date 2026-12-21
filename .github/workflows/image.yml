@@ -1,0 +1,140 @@
+name: Image
+
+# Builds the app and migrate images and smoke-tests them against Postgres on every pull request.
+# On main, also pushes them to GitHub Container Registry:
+#   ghcr.io/<owner>/claims-platform          the app
+#   ghcr.io/<owner>/claims-platform-migrate  the one-off migration job
+# tagged sha-<short commit> and latest.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: image-${{ github.ref }}
+  # Cancel superseded PR builds, but never a push to the registry that's under way.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  PUSH: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+
+jobs:
+  image:
+    name: Docker image
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write # push to ghcr.io (only used on main)
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: claims
+          POSTGRES_PASSWORD: claims
+          POSTGRES_DB: claims
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U claims"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Image names and tags
+        id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: |
+            ghcr.io/${{ github.repository }}
+          tags: |
+            type=sha
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      - name: Migrate image tags
+        id: meta-migrate
+        uses: docker/metadata-action@v6
+        with:
+          images: |
+            ghcr.io/${{ github.repository }}-migrate
+          tags: |
+            type=sha
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      # Build both images into the local Docker engine so they can be tested before any push.
+      - name: Build app image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          target: app
+          load: true
+          tags: claims-platform:test
+          cache-from: type=gha,scope=app
+          cache-to: type=gha,scope=app,mode=max
+
+      - name: Build migrate image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          target: migrate
+          load: true
+          tags: claims-platform-migrate:test
+          cache-from: type=gha,scope=migrate
+          cache-to: type=gha,scope=migrate,mode=max
+
+      - name: Smoke test
+        env:
+          DATABASE_URL: postgresql://claims:claims@localhost:5432/claims?schema=public
+        run: |
+          docker run --rm --network host -e DATABASE_URL claims-platform-migrate:test
+          docker run -d --name app --network host -e DATABASE_URL claims-platform:test
+          for i in $(seq 1 30); do
+            curl -sf localhost:3000/health && break
+            sleep 1
+          done
+          curl -sf localhost:3000/health | grep -q '"ok"'
+          curl -sf localhost:3000/plans > /dev/null
+          curl -sf localhost:3000/app/ | grep -q '<title>Claims console</title>'
+          echo "Smoke test passed"
+
+      - name: App logs
+        if: failure()
+        run: docker logs app || true
+
+      - name: Log in to GitHub Container Registry
+        if: env.PUSH == 'true'
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Same inputs as the tested builds above, so these come straight from the cache.
+      - name: Push app image
+        if: env.PUSH == 'true'
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          target: app
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=app
+
+      - name: Push migrate image
+        if: env.PUSH == 'true'
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          target: migrate
+          push: true
+          tags: ${{ steps.meta-migrate.outputs.tags }}
+          labels: ${{ steps.meta-migrate.outputs.labels }}
+          cache-from: type=gha,scope=migrate

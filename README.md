@@ -67,6 +67,34 @@ npm run dev:web             # console on http://localhost:5173/app/ (calls the A
 `npm run build && npm start` serves the API and the built console together, with the console at
 http://localhost:3000/app/.
 
+### With Docker only
+
+The app also runs from its Docker image, with no Node install needed:
+
+```bash
+docker compose --profile app up --build   # Postgres, migrations, then the app on http://localhost:8080/app/
+```
+
+## Docker images
+
+The [`Dockerfile`](Dockerfile) builds two images from the same source:
+
+| Image                     | Build target | What it does                                                    |
+| ------------------------- | ------------ | --------------------------------------------------------------- |
+| `claims-platform`         | `app`        | The API and the console. Production dependencies only           |
+| `claims-platform-migrate` | `migrate`    | Applies database migrations, then exits. Run it before each app |
+
+They're separate because the Prisma CLI that runs migrations, and everything it pulls in, would
+make the app image about 400 MB bigger for something it never uses at runtime.
+
+```bash
+docker run --rm -e DATABASE_URL=... ghcr.io/jgray-dev-789/claims-platform-migrate:latest
+docker run -p 3000:3000 -e DATABASE_URL=... ghcr.io/jgray-dev-789/claims-platform:latest
+```
+
+The app runs as an unprivileged user, has a health check on `/health`, and shuts down cleanly on
+`SIGTERM`. Configure it with `DATABASE_URL` and optionally `PORT` (default 3000).
+
 ## Web console
 
 An adjuster's view of the API, in [`web/`](web/):
@@ -144,6 +172,10 @@ to `main`:
 - **checks**: format, lint, typecheck (server and console), unit tests, build
 - **integration**: starts a Postgres service container, applies migrations, runs the API tests
 
+[`.github/workflows/image.yml`](.github/workflows/image.yml) builds both Docker images and
+smoke-tests them against Postgres (migrate, start, check `/health`, the API and the console). On
+`main` it then pushes them to GitHub Container Registry, tagged `sha-<commit>` and `latest`.
+
 ### How changes land on `main`
 
 `main` is protected by a repository ruleset: no direct pushes, force pushes or deletion. Every
@@ -162,7 +194,7 @@ Roadmap:
 
 1. ✅ PR checks and integration tests
 2. ✅ Branch protection on `main` (require CI to pass)
-3. Docker image built and pushed to GitHub Container Registry
+3. ✅ Docker image built and pushed to GitHub Container Registry
 4. Dependabot, CodeQL, image vulnerability scanning
 5. Deploy to staging automatically, production with manual approval
 6. OpenTelemetry tracing and AI features (claim summaries, denial explanations)

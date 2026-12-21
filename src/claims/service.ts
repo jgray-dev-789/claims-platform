@@ -15,7 +15,12 @@ export interface SubmitClaimInput {
   lines: { procedureCode: string; diagnosisCodes: string[]; units: number; billedCents: number }[];
 }
 
-const claimInclude = { lines: { orderBy: { lineNumber: 'asc' } } } as const;
+// Names for display, so clients don't need a second lookup per claim.
+const parties = {
+  member: { select: { id: true, memberNumber: true, firstName: true, lastName: true } },
+  provider: { select: { id: true, npi: true, name: true, inNetwork: true } },
+} as const;
+const claimInclude = { ...parties, lines: { orderBy: { lineNumber: 'asc' } } } as const;
 
 function newClaimNumber(serviceDate: Date): string {
   const ymd = serviceDate.toISOString().slice(0, 10).replaceAll('-', '');
@@ -103,6 +108,7 @@ export class ClaimsService {
       where: { status: filter.status, memberId: filter.memberId },
       orderBy: { submittedAt: 'desc' },
       take: filter.limit,
+      include: parties,
     });
   }
 

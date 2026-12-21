@@ -1,4 +1,5 @@
 dist/
+web/dist/
 generated/
 coverage/
 prisma/migrations/

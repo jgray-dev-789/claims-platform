@@ -106,6 +106,8 @@ An adjuster's view of the API, in [`web/`](web/):
   fee schedule
 - **Members**: enrollments and this year's deductible and out-of-pocket progress
 - **Plans & providers**: plans, providers and the fee schedule
+- **Documentation** (internal): team docs, starting with AI observability, RAG, span types and
+  agent concepts for roadmap step 6. Marked internal; access isn't enforced until there's a login
 
 There's no login yet. The "Acting as" box in the top bar names who is acting, and the API records
 that name in each claim's audit trail.

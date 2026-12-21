@@ -1,3 +1,4 @@
+import fastifyStatic from '@fastify/static';
 import Fastify, { type FastifyServerOptions } from 'fastify';
 import { ZodError } from 'zod';
 import { ClaimsService } from './claims/service.ts';
@@ -6,7 +7,12 @@ import { AppError } from './errors.ts';
 import { claimRoutes } from './routes/claims.ts';
 import { referenceRoutes } from './routes/reference.ts';
 
-export function buildApp(db: Db, opts: FastifyServerOptions = {}) {
+export interface AppOptions extends FastifyServerOptions {
+  /** Directory holding the built web console (web/dist). Served at /app/ when given. */
+  webRoot?: string;
+}
+
+export function buildApp(db: Db, { webRoot, ...opts }: AppOptions = {}) {
   const app = Fastify(opts);
 
   app.setErrorHandler((err, req, reply) => {
@@ -40,6 +46,18 @@ export function buildApp(db: Db, opts: FastifyServerOptions = {}) {
 
   referenceRoutes(app, db);
   claimRoutes(app, new ClaimsService(db));
+
+  if (webRoot) {
+    // The console uses client-side routing under /app/, so unknown /app/* paths get index.html.
+    void app.register(fastifyStatic, { root: webRoot, prefix: '/app/' });
+    app.get('/', (_req, reply) => reply.redirect('/app/'));
+    app.setNotFoundHandler((req, reply) => {
+      if (req.method === 'GET' && req.url.startsWith('/app/')) {
+        return reply.sendFile('index.html');
+      }
+      return reply.code(404).send({ error: 'NOT_FOUND', message: `Route ${req.url} not found` });
+    });
+  }
 
   app.addHook('onClose', () => db.$disconnect());
   return app;

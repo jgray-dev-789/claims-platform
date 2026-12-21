@@ -4,15 +4,15 @@
 
 A healthcare insurance claims API, built as a practice project for CI/CD. It tracks members,
 plans, providers and claims, and runs an adjudication engine that works out what the plan pays and
-what the member owes.
+what the member owes. A web console lets an adjuster work the claims queue from a browser.
 
 > **Synthetic data only.** This project is not built to hold real patient data (PHI) and must
 > never be given any.
 
 ## Stack
 
-TypeScript on Node 26 · Fastify · PostgreSQL with Prisma 7 · Zod · Vitest · ESLint + Prettier ·
-GitHub Actions
+TypeScript on Node 26 · Fastify · PostgreSQL with Prisma 7 · Zod · React + Vite (console) · Vitest ·
+ESLint + Prettier · GitHub Actions
 
 ## Domain
 
@@ -60,8 +60,27 @@ cp .env.example .env
 docker compose up -d        # Postgres on localhost:5432
 npm run db:migrate
 npm run db:seed             # synthetic plans, providers and members
-npm run dev                 # http://localhost:3000
+npm run dev                 # API on http://localhost:3000
+npm run dev:web             # console on http://localhost:5173/app/ (calls the API on :3000)
 ```
+
+`npm run build && npm start` serves the API and the built console together, with the console at
+http://localhost:3000/app/.
+
+## Web console
+
+An adjuster's view of the API, in [`web/`](web/):
+
+- **Claims**: the queue, filtered by status
+- **Claim detail**: lines with the adjudication breakdown (allowed, deductible, coinsurance, plan
+  pays, member owes), the audit trail, and buttons for the actions the claim's status allows
+- **New claim**: member, provider, service date and lines; warns when a procedure code isn't in the
+  fee schedule
+- **Members**: enrollments and this year's deductible and out-of-pocket progress
+- **Plans & providers**: plans, providers and the fee schedule
+
+There's no login yet. The "Acting as" box in the top bar names who is acting, and the API records
+that name in each claim's audit trail.
 
 ### Try it
 
@@ -88,6 +107,7 @@ Every status-change endpoint takes `{"actor": "...", "note": "..."}`.
 
 | Method   | Path                        | Purpose                                                          |
 | -------- | --------------------------- | ---------------------------------------------------------------- |
+| GET      | `/app/`                     | Web console (when built; `/` redirects here)                     |
 | GET      | `/health`                   | Liveness and database check (503 if the database is unreachable) |
 | POST/GET | `/plans`                    | Create or list plans                                             |
 | POST/GET | `/members`                  | Create or list members                                           |
@@ -108,8 +128,9 @@ Every status-change endpoint takes `{"actor": "...", "note": "..."}`.
 
 | Script                                        | What it does                                             |
 | --------------------------------------------- | -------------------------------------------------------- |
-| `npm run dev`                                 | Start with reload on change                              |
-| `npm run build` / `npm start`                 | Compile to `dist/` and run it                            |
+| `npm run dev`                                 | Start the API with reload on change                      |
+| `npm run dev:web`                             | Start the console with hot reload (needs `npm run dev`)  |
+| `npm run build` / `npm start`                 | Build the API to `dist/` and the console to `web/dist/`  |
 | `npm run lint` / `typecheck` / `format:check` | Static checks (all run in CI)                            |
 | `npm test`                                    | Unit tests, no database needed                           |
 | `npm run test:integration`                    | API tests against Postgres. **Wipes the database first** |
@@ -120,7 +141,7 @@ Every status-change endpoint takes `{"actor": "...", "note": "..."}`.
 [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every pull request and every push
 to `main`:
 
-- **checks**: format, lint, typecheck, unit tests, build
+- **checks**: format, lint, typecheck (server and console), unit tests, build
 - **integration**: starts a Postgres service container, applies migrations, runs the API tests
 
 ### How changes land on `main`

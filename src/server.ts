@@ -1,8 +1,15 @@
 import 'dotenv/config';
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { buildApp } from './app.ts';
 import { createDb } from './db.ts';
 
-const app = buildApp(createDb(), { logger: true });
+// Serve the built web console if it exists (`npm run build`). In development, use `npm run dev:web`.
+const webRoot = resolve(process.env['WEB_ROOT'] ?? 'web/dist');
+const app = buildApp(createDb(), {
+  logger: true,
+  webRoot: existsSync(resolve(webRoot, 'index.html')) ? webRoot : undefined,
+});
 const port = Number(process.env['PORT'] ?? 3000);
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {

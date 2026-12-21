@@ -1,3 +1,7 @@
+// Server entry point. Configured by environment variables (or a .env file in development):
+//   DATABASE_URL  Postgres connection string (required)
+//   PORT          port to listen on (default 3000)
+//   WEB_ROOT      directory of the built console (default web/dist; not served if missing)
 import 'dotenv/config';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';

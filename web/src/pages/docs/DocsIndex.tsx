@@ -1,7 +1,7 @@
 import { PageHeader } from '../../components.tsx';
 import { date } from '../../format.ts';
 import { Link } from '../../router.tsx';
-import { ARTICLES } from './articles.ts';
+import { ARTICLES, metaLine } from './articles.ts';
 import { InternalBanner } from './parts.tsx';
 
 export function DocsIndexPage() {
@@ -22,7 +22,7 @@ export function DocsIndexPage() {
             <h2>{a.title}</h2>
             <p>{a.summary}</p>
             <div className="sub">
-              Updated {date(`${a.updated}T00:00:00Z`)} · {a.readMinutes} min read
+              Updated {date(`${a.updated}T00:00:00Z`)} · {metaLine(a)}
             </div>
           </Link>
         ))}

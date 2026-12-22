@@ -1,4 +1,6 @@
 // Internal article: RAG, LLM span types and agent concepts, written for the claims platform team.
+import { Link } from '../../router.tsx';
+import { WORKSHOP_SLUG } from './articles.ts';
 import { Callout, Flow, Kind, TraceWaterfall, type SpanKind, type TraceSpan } from './parts.tsx';
 
 export const SECTIONS = [
@@ -442,6 +444,10 @@ export function AiObservabilityArticle() {
             </div>
           ))}
         </dl>
+        <Callout tone="tip" title="Test yourself">
+          The <Link to={`/docs/${WORKSHOP_SLUG}`}>workshop</Link> has multiple-choice questions on
+          everything here, with an explanation after each answer.
+        </Callout>
       </section>
     </>
   );

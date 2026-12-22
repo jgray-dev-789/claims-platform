@@ -1,9 +1,10 @@
-import type { MouseEvent, ReactNode } from 'react';
+import { useEffect, type MouseEvent, type ReactNode } from 'react';
 import { date } from '../../format.ts';
 import { Link } from '../../router.tsx';
 import { AiObservabilityArticle, SECTIONS as AI_SECTIONS } from './AiObservability.tsx';
-import { ARTICLES } from './articles.ts';
+import { ARTICLES, metaLine } from './articles.ts';
 import { InternalBanner } from './parts.tsx';
+import { WorkshopPage } from './Workshop.tsx';
 
 const BODIES: Record<string, { body: ReactNode; sections: { id: string; title: string }[] }> = {
   'ai-observability-and-agents': { body: <AiObservabilityArticle />, sections: AI_SECTIONS },
@@ -12,6 +13,14 @@ const BODIES: Record<string, { body: ReactNode; sections: { id: string; title: s
 export function DocsArticlePage({ slug }: { slug: string }) {
   const meta = ARTICLES.find((a) => a.slug === slug);
   const content = BODIES[slug];
+
+  // Links like /docs/<slug>#rag (from the workshop) land on that section.
+  useEffect(() => {
+    const id = decodeURIComponent(window.location.hash.slice(1));
+    if (id) document.getElementById(id)?.scrollIntoView({ block: 'start' });
+  }, []);
+
+  if (meta?.kind === 'workshop') return <WorkshopPage />;
   if (!meta || !content) {
     return (
       <div className="empty">
@@ -52,7 +61,7 @@ export function DocsArticlePage({ slug }: { slug: string }) {
             </div>
             <h1>{meta.title}</h1>
             <div className="sub">
-              Updated {date(`${meta.updated}T00:00:00Z`)} · {meta.readMinutes} min read
+              Updated {date(`${meta.updated}T00:00:00Z`)} · {metaLine(meta)}
             </div>
           </header>
           {content.body}

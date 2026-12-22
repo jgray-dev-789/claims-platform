@@ -1043,3 +1043,220 @@ input.narrow {
   margin: -0.25rem 0 0.75rem;
   font-size: 0.88rem;
 }
+
+/* Workshop (self-test quiz) */
+.ws-toc a {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.ws-toc-score {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.78rem;
+}
+.ws-toc-score.complete {
+  color: var(--good);
+  font-weight: 600;
+}
+.ws-bar {
+  position: sticky;
+  top: 0.5rem;
+  z-index: 2;
+  margin-bottom: 1.75rem;
+  display: grid;
+  gap: 0.75rem;
+}
+.ws-bar-stats {
+  display: flex;
+  gap: 2rem;
+  line-height: 1.2;
+}
+.ws-big {
+  font-size: 1.5rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.ws-big .sub {
+  font-size: 1rem;
+  font-weight: 500;
+}
+.ws-progress,
+.ws-mini {
+  display: flex;
+  height: 8px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--muted) 18%, transparent);
+}
+.ws-progress-right,
+.ws-mini span {
+  background: var(--good);
+  transition: width 0.25s;
+}
+.ws-progress-wrong {
+  background: var(--danger);
+  transition: width 0.25s;
+}
+.ws-mini {
+  min-width: 100px;
+}
+.ws-bar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.ws-bar-actions .button-row {
+  margin: 0;
+}
+.ws-filter {
+  display: flex;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+.ws-module-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.ws-none {
+  font-style: italic;
+}
+.ws-q {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem 1.25rem;
+  margin: 1rem 0;
+}
+.ws-q-right {
+  border-left-color: var(--good);
+}
+.ws-q-wrong {
+  border-left-color: var(--danger);
+}
+.ws-q-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.35rem;
+}
+.ws-q-num {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--muted);
+  letter-spacing: 0.04em;
+}
+.ws-q fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.ws-q-prompt {
+  font-weight: 600;
+  padding: 0;
+  margin-bottom: 0.75rem;
+  line-height: 1.45;
+}
+.ws-code {
+  font-family: var(--mono);
+  font-size: 0.82rem;
+  line-height: 1.5;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.75rem 1rem;
+  overflow-x: auto;
+  margin: 0 0 0.75rem;
+}
+.ws-choices {
+  display: grid;
+  gap: 0.45rem;
+}
+.ws-choice {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: start;
+  gap: 0.65rem;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+  line-height: 1.45;
+  transition:
+    border-color 0.12s,
+    background 0.12s;
+}
+.ws-choice input {
+  margin: 0.2rem 0 0;
+  accent-color: var(--accent);
+}
+.ws-choice:hover {
+  border-color: var(--accent);
+}
+.ws-q fieldset:disabled .ws-choice {
+  cursor: default;
+}
+.ws-q fieldset:disabled .ws-choice:hover {
+  border-color: var(--border);
+}
+.ws-choice.picked {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+.ws-choice.right,
+.ws-q fieldset:disabled .ws-choice.right:hover {
+  border-color: var(--good);
+  background: color-mix(in srgb, var(--good) 10%, transparent);
+}
+.ws-choice.right.missed {
+  background: transparent;
+  border-style: dashed;
+}
+.ws-choice.wrong,
+.ws-q fieldset:disabled .ws-choice.wrong:hover {
+  border-color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
+}
+.ws-mark {
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+  margin-top: 0.15rem;
+}
+.ws-choice.right .ws-mark {
+  color: var(--good);
+}
+.ws-choice.wrong .ws-mark {
+  color: var(--danger);
+}
+.ws-feedback {
+  margin-top: 0.85rem;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius);
+  background: var(--bg);
+  line-height: 1.55;
+}
+.ws-q-right .ws-feedback strong {
+  color: var(--good);
+}
+.ws-q-wrong .ws-feedback strong {
+  color: var(--danger);
+}
+.ws-feedback-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+  align-items: center;
+  margin-top: 0.5rem;
+  font-size: 0.9rem;
+}
+.ws-results {
+  width: 100%;
+}
+.ws-results td {
+  vertical-align: middle;
+}
